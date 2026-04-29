@@ -42,6 +42,23 @@ target_include_directories(glad PUBLIC
 # --- GLM (header-only, bundled) ---
 set(GLM_INCLUDE_DIR ${CMAKE_SOURCE_DIR}/Libraries/glm/include)
 
+# --- ImGui (bundled) ---
+set(IMGUI_DIR ${CMAKE_SOURCE_DIR}/Libraries/imgui)
+add_library(imgui STATIC
+    ${IMGUI_DIR}/imgui.cpp
+    ${IMGUI_DIR}/imgui_demo.cpp
+    ${IMGUI_DIR}/imgui_draw.cpp
+    ${IMGUI_DIR}/imgui_tables.cpp
+    ${IMGUI_DIR}/imgui_widgets.cpp
+    ${IMGUI_DIR}/backends/imgui_impl_glfw.cpp
+    ${IMGUI_DIR}/backends/imgui_impl_opengl3.cpp
+)
+target_include_directories(imgui PUBLIC
+    ${IMGUI_DIR}
+    ${IMGUI_DIR}/backends
+)
+target_link_libraries(imgui PRIVATE glfw OpenGL::GL glad)
+
 # --- Source files (framework + lodepng, always compiled) ---
 set(FRAMEWORK_SOURCES
     glProgram/sources/framework.cpp
@@ -89,6 +106,8 @@ target_include_directories(${PROJECT_NAME} PRIVATE
     ${CMAKE_SOURCE_DIR}/glProgram/sources
     ${CMAKE_SOURCE_DIR}/Libraries/Glad/include
     ${GLM_INCLUDE_DIR}
+    ${IMGUI_DIR}
+    ${IMGUI_DIR}/backends
 )
 
 # _HAS_CXX17 is MSVC-specific; define it so framework.h picks std::filesystem
@@ -98,5 +117,6 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     glfw
     OpenGL::GL
     glad
+    imgui
     ${CMAKE_DL_LIBS}
 )

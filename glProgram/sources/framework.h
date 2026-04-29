@@ -200,6 +200,8 @@ namespace glm {
 using namespace glm;
 #endif
 
+#include <imgui.h>
+
 #define FILE_OPERATIONS
 #ifdef FILE_OPERATIONS
 #include <fstream>
@@ -218,7 +220,7 @@ class GPUProgram {
 	GLuint shaderProgramId = 0;
 	bool waitError = true;
 
-	bool checkShader(unsigned int shader, std::string message) { // shader fordítási hibák kezelése
+	bool checkShader(unsigned int shader, std::string message) { // shader fordï¿½tï¿½si hibï¿½k kezelï¿½se
 		GLint infoLogLength = 0, result = 0;
 		glGetShaderiv(shader, GL_COMPILE_STATUS, &result);
 		glGetShaderiv(shader, GL_INFO_LOG_LENGTH, &infoLogLength);
@@ -232,7 +234,7 @@ class GPUProgram {
 		return true;
 	}
 
-	bool checkLinking(unsigned int program) { 	// shader szerkesztési hibák kezelése
+	bool checkLinking(unsigned int program) { 	// shader szerkesztï¿½si hibï¿½k kezelï¿½se
 		GLint infoLogLength = 0, result = 0;
 		glGetProgramiv(program, GL_LINK_STATUS, &result);
 		glGetProgramiv(program, GL_INFO_LOG_LENGTH, &infoLogLength);
@@ -246,7 +248,7 @@ class GPUProgram {
 		return true;
 	}
 
-	int getLocation(const std::string& name) {	// uniform változó címének lekérdezése
+	int getLocation(const std::string& name) {	// uniform vï¿½ltozï¿½ cï¿½mï¿½nek lekï¿½rdezï¿½se
 		int location = glGetUniformLocation(shaderProgramId, name.c_str());
 		if (location < 0) printf("uniform %s cannot be set\n", name.c_str());
 		return location;
@@ -259,7 +261,7 @@ public:
 	}
 
 	void create(const char* const vertexShaderSource, const char * const fragmentShaderSource, const char * const geometryShaderSource = nullptr) {
-		// Program létrehozása a forrás sztringbõl
+		// Program lï¿½trehozï¿½sa a forrï¿½s sztringbï¿½l
 		GLuint  vertexShader = glCreateShader(GL_VERTEX_SHADER);
 		if (!vertexShader) {
 			printf("Error in vertex shader creation\n");
@@ -269,7 +271,7 @@ public:
 		glCompileShader(vertexShader);
 		if (!checkShader(vertexShader, "Vertex shader error")) return;
 
-		// Program létrehozása a forrás sztringbõl, ha van geometria árnyaló
+		// Program lï¿½trehozï¿½sa a forrï¿½s sztringbï¿½l, ha van geometria ï¿½rnyalï¿½
 		GLuint geometryShader = 0;
 		if (geometryShaderSource != nullptr) {
 			geometryShader = glCreateShader(GL_GEOMETRY_SHADER);
@@ -282,7 +284,7 @@ public:
 			if (!checkShader(geometryShader, "Geometry shader error")) return;
 		}
 
-		// Program létrehozása a forrás sztringbõl
+		// Program lï¿½trehozï¿½sa a forrï¿½s sztringbï¿½l
 		GLuint fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
 		if (!fragmentShader) {
 			printf("Error in fragment shader creation\n");
@@ -305,7 +307,7 @@ public:
 		// Connect the fragmentColor to the frame buffer memory
 		glBindFragDataLocation(shaderProgramId, 0, "fragmentColor");	// this output goes to the frame buffer memory
 
-		// Szerkesztés
+		// Szerkesztï¿½s
 		if (!link()) return;
 
 		// Ez fusson
@@ -376,7 +378,7 @@ public:
 			glBufferData(GL_ARRAY_BUFFER, vtx.size() * sizeof(T), &vtx[0], GL_DYNAMIC_DRAW);
 		}
 	}
-	void Bind() { glBindVertexArray(vao); glBindBuffer(GL_ARRAY_BUFFER, vbo); } // aktiválás
+	void Bind() { glBindVertexArray(vao); glBindBuffer(GL_ARRAY_BUFFER, vbo); } // aktivï¿½lï¿½s
 	void Draw(GPUProgram* prog, int type, vec3 color) {
 		if (vtx.size() > 0) {
 			prog->setUniform(color, "color");
@@ -397,8 +399,8 @@ class Texture {
 public:
 #ifdef FILE_OPERATIONS
 	Texture(const fs::path pathname, bool transparent = false, int sampling = GL_LINEAR) {
-		if (textureId == 0) glGenTextures(1, &textureId);  				// azonosító generálás
-		glBindTexture(GL_TEXTURE_2D, textureId);    // kötés
+		if (textureId == 0) glGenTextures(1, &textureId);  				// azonosï¿½tï¿½ generï¿½lï¿½s
+		glBindTexture(GL_TEXTURE_2D, textureId);    // kï¿½tï¿½s
 		unsigned int width, height;
 		unsigned char* pixels;
 		if (transparent) {
@@ -419,14 +421,14 @@ public:
 			lodepng_decode24_file(&pixels, &width, &height, pathname.string().c_str());
 			glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, pixels); // GPU-ra
 		}
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, sampling); // szûrés
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, sampling); // szï¿½rï¿½s
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, sampling);
 		printf("%s, w: %d, h: %d\n", pathname.string().c_str(), width, height);
 	}
 #endif
 	Texture(int width, int height) {
-		glGenTextures(1, &textureId); // azonosító generálása
-		// procedurális textúra elõállítása programmal
+		glGenTextures(1, &textureId); // azonosï¿½tï¿½ generï¿½lï¿½sa
+		// procedurï¿½lis textï¿½ra elï¿½ï¿½llï¿½tï¿½sa programmal
 		const vec3 yellow(1, 1, 0), blue(0, 0, 1);
 		std::vector<vec3> image(width * height);
 		for (int x = 0; x < width; x++) for (int y = 0; y < height; y++) {
@@ -436,20 +438,20 @@ public:
 	}
 
 	void updateTexture(int width, int height, std::vector<vec3>& image) {
-		glBindTexture(GL_TEXTURE_2D, textureId);    // ez az aktív innentõl
+		glBindTexture(GL_TEXTURE_2D, textureId);    // ez az aktï¿½v innentï¿½l
 		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, width, height, 0, GL_RGB, GL_FLOAT, &image[0]); // To GPU
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); // sampling
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 	}
 
 	Texture() {
-		glGenTextures(1, &textureId); // azonosító generálása
-		glBindTexture(GL_TEXTURE_2D, textureId);    // ez az aktív innentõl
+		glGenTextures(1, &textureId); // azonosï¿½tï¿½ generï¿½lï¿½sa
+		glBindTexture(GL_TEXTURE_2D, textureId);    // ez az aktï¿½v innentï¿½l
 	}
 
 	void Bind(int textureUnit) {
-		glActiveTexture(GL_TEXTURE0 + textureUnit); // aktiválás
-		glBindTexture(GL_TEXTURE_2D, textureId); // piros nyíl
+		glActiveTexture(GL_TEXTURE0 + textureUnit); // aktivï¿½lï¿½s
+		glBindTexture(GL_TEXTURE_2D, textureId); // piros nyï¿½l
 	}
 	~Texture() {
 		if (textureId > 0) glDeleteTextures(1, &textureId);
@@ -467,21 +469,24 @@ class glApp {
 //---------------------------
 public:
 	glApp(const char* caption);
-	glApp(unsigned int major, unsigned int minor,        // Kért OpenGL major.minor verzió
-		unsigned int winWidth, unsigned int winHeight, // Alkalmazói ablak felbontása
-		const char* caption);       // Megfogócsík szövege
-	void refreshScreen(); // Ablak érvénytelenítése
-	// Eseménykezelõk
-	virtual void onInitialization() {}    // Inicializáció
-	virtual void onDisplay() {}           // Ablak érvénytelen
-	virtual void onKeyboard(int key) {}   // Klaviatúra gomb lenyomás
-	virtual void onKeyboardUp(int key) {} // Klaviatúra gomb elenged
-	// Egér gomb lenyomás/elengedés
+	glApp(unsigned int major, unsigned int minor,        // Kï¿½rt OpenGL major.minor verziï¿½
+		unsigned int winWidth, unsigned int winHeight, // Alkalmazï¿½i ablak felbontï¿½sa
+		const char* caption);       // Megfogï¿½csï¿½k szï¿½vege
+	void refreshScreen(); // Ablak ï¿½rvï¿½nytelenï¿½tï¿½se
+	// Esemï¿½nykezelï¿½k
+	virtual void onInitialization() {}    // Inicializï¿½ciï¿½
+	virtual void onDisplay() {}           // Ablak ï¿½rvï¿½nytelen
+	virtual void onKeyboard(int key) {}   // Klaviatï¿½ra gomb lenyomï¿½s
+	virtual void onKeyboardUp(int key) {} // Klaviatï¿½ra gomb elenged
+	// Egï¿½r gomb lenyomï¿½s/elengedï¿½s
 	virtual void onMousePressed(MouseButton but, int pX, int pY) {}
 	virtual void onMouseReleased(MouseButton but, int pX, int pY) {}
-	// Egér mozgatás lenyomott gombbal
+	// Egï¿½r mozgatï¿½s lenyomott gombbal
 	virtual void onMouseMotion(int pX, int pY) {}
-	// Telik az idõ
+	// Telik az idï¿½
 	virtual void onTimeElapsed(float startTime, float endTime) {}
+	
+	// GUI megjelenites
+	virtual void onGui() {}
 };
 

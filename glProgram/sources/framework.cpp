@@ -1,11 +1,15 @@
 //=============================================================================================
-// OpenGL keretrendszer: GLFW és GLAD alapú implementáció
+// OpenGL keretrendszer: GLFW ï¿½s GLAD alapï¿½ implementï¿½ciï¿½
 //=============================================================================================
 #include "framework.h"
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
 
-// Keretrendszer állapota
+#include <imgui.h>
+#include <imgui_impl_glfw.h>
+#include <imgui_impl_opengl3.h>
+
+// Keretrendszer ï¿½llapota
 static int minorNumber = 3, majorNumber = 3;
 static int windowWidth = 600, windowHeight = 600;
 static const char * windowCaption = "Grafika";
@@ -13,7 +17,7 @@ static GLFWwindow* window;
 static bool screenRefresh = true;
 static glApp * pApp = nullptr;
 
-// Eseménykezelõk
+// Esemï¿½nykezelï¿½k
 static void error_callback(int error, const char* description) {
 	fprintf(stderr, "Error: %s\n", description);
 }
@@ -23,6 +27,7 @@ static void window_refresh_callback(GLFWwindow* window) {
 }
 
 static void key_callback(GLFWwindow* window, int key, int scancode, int action, int mods) {
+	if (ImGui::GetCurrentContext() && ImGui::GetIO().WantCaptureKeyboard) return;
 	if (key == GLFW_KEY_ESCAPE && action == GLFW_PRESS) {
 		glfwSetWindowShouldClose(window, GLFW_TRUE);
 		return;
@@ -33,10 +38,12 @@ static void key_callback(GLFWwindow* window, int key, int scancode, int action, 
 }
 
 void character_callback(GLFWwindow* window, unsigned int codepoint) {
+	if (ImGui::GetCurrentContext() && ImGui::GetIO().WantCaptureKeyboard) return;
 	pApp->onKeyboard(codepoint);
 }
 
 void mouse_button_callback(GLFWwindow* window, int button, int action, int mods) {
+	if (ImGui::GetCurrentContext() && ImGui::GetIO().WantCaptureMouse) return;
 	double pX, pY;
 	glfwGetCursorPos(window, &pX, &pY);
 	if (action == GLFW_PRESS) pApp->onMousePressed((button == GLFW_MOUSE_BUTTON_LEFT) ? MOUSE_LEFT : MOUSE_RIGHT, (int)pX, (int)pY);
@@ -44,10 +51,11 @@ void mouse_button_callback(GLFWwindow* window, int button, int action, int mods)
 }
 
 static void cursor_position_callback(GLFWwindow* window, double xpos, double ypos) {
+	if (ImGui::GetCurrentContext() && ImGui::GetIO().WantCaptureMouse) return;
 	pApp->onMouseMotion((int)xpos, (int)ypos);
 }
 
-// Applikáció konstruktora
+// Applikï¿½ciï¿½ konstruktora
 glApp::glApp(unsigned int _majorNumber, unsigned int _minorNumber, unsigned int _windowWidth, unsigned int _windowHeight, const char * _windowCaption) {
 	majorNumber = _majorNumber;
 	minorNumber = _minorNumber;
@@ -57,7 +65,7 @@ glApp::glApp(unsigned int _majorNumber, unsigned int _minorNumber, unsigned int 
 	pApp = this;
 }
 
-// Applikáció konstruktora
+// Applikï¿½ciï¿½ konstruktora
 glApp::glApp(const char * _windowCaption) {
 	majorNumber = 3;
 	minorNumber = 3;
@@ -67,18 +75,18 @@ glApp::glApp(const char * _windowCaption) {
 	pApp = this;
 }
 
-// Rajzold újra az alkalmazási ablakot
+// Rajzold ï¿½jra az alkalmazï¿½si ablakot
 void glApp::refreshScreen() {
 	screenRefresh = true;
 }
 
-// Lekérdezéses klaviatúra kezelés
+// Lekï¿½rdezï¿½ses klaviatï¿½ra kezelï¿½s
 bool pollKey(int key) {
 	return (glfwGetKey(window, key) == GLFW_PRESS);
 }
 
 int main(void) {
-	// Alkalmazói ablak létrehozása
+	// Alkalmazï¿½i ablak lï¿½trehozï¿½sa
 	glfwSetErrorCallback(error_callback);
 	if (!glfwInit()) exit(EXIT_FAILURE);
 
@@ -92,7 +100,7 @@ int main(void) {
 		exit(EXIT_FAILURE);
 	}
 
-	// Eseménykezelõk regisztrálása
+	// Esemï¿½nykezelï¿½k regisztrï¿½lï¿½sa
 	//glfwSetKeyCallback(window, key_callback);
 	glfwSetCharCallback(window, character_callback);
 	glfwSetMouseButtonCallback(window, mouse_button_callback);
@@ -103,24 +111,50 @@ int main(void) {
 	gladLoadGL();
 	glfwSwapInterval(1);
 
-	// Applikáció inicializálása
+	// Applikï¿½ciï¿½ inicializï¿½lï¿½sa
 	pApp->onInitialization();
+	// Setup ImGui context
+	IMGUI_CHECKVERSION();
+	ImGui::CreateContext();
+	ImGuiIO& io = ImGui::GetIO(); (void)io;
+	io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
+	
+	// Setup ImGui style
+	ImGui::StyleColorsDark();
+
+	// Setup Platform/Renderer backends
+	ImGui_ImplGlfw_InitForOpenGL(window, true);
+	ImGui_ImplOpenGL3_Init("#version 330");
 	float startTime = 0;
 
-	// Üzenetkezelõ hurok
+	// ï¿½zenetkezelï¿½ hurok
 	while (!glfwWindowShouldClose(window)) {
-		glfwPollEvents(); // események lekérdezése és reakció
+		glfwPollEvents(); // esemï¿½nyek lekï¿½rdezï¿½se ï¿½s reakciï¿½
 
-		float endTime = (float)glfwGetTime();    // idõ lekérdezése
-		pApp->onTimeElapsed(startTime, endTime); // animáció
+		float endTime = (float)glfwGetTime();    // idï¿½ lekï¿½rdezï¿½se
+		pApp->onTimeElapsed(startTime, endTime); // animï¿½ciï¿½
 		startTime = endTime;
 
-		if (screenRefresh) {
-			pApp->onDisplay();       // rajzolás
+			// Start the ImGui frame
+			ImGui_ImplOpenGL3_NewFrame();
+			ImGui_ImplGlfw_NewFrame();
+			ImGui::NewFrame();
+			
+			pApp->onGui(); // Draw custom GUI
+			
+			ImGui::Render();
+
+			pApp->onDisplay();       // rajzolas
+			
+			ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+			
 			glfwSwapBuffers(window); // buffercsere
-			screenRefresh = false;
-		}
 	}
+
+	ImGui_ImplOpenGL3_Shutdown();
+	ImGui_ImplGlfw_Shutdown();
+	ImGui::DestroyContext();
+
 	glfwDestroyWindow(window);
 	glfwTerminate();
 	exit(EXIT_SUCCESS);
